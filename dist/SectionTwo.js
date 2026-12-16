@@ -41,7 +41,8 @@ export class SectionTwo extends HTMLElement {
     position: sticky;
     top: 0;
     height: 100vh;
-    height: 100svh;
+    height: 100dvh;
+    min-height: 100svh;
     overflow: hidden;
     background: #000000;
   }
@@ -267,9 +268,20 @@ export class SectionTwo extends HTMLElement {
       frames = [];
     };
 
+    const findNearestFrame = (targetIndex) => {
+      if (frames[targetIndex]) return targetIndex;
+      for (let offset = 1; offset < frames.length; offset++) {
+        if (targetIndex - offset >= 0 && frames[targetIndex - offset]) return targetIndex - offset;
+        if (targetIndex + offset < frames.length && frames[targetIndex + offset]) return targetIndex + offset;
+      }
+      return -1;
+    };
+
     const drawCanvasFrame = (frameIndex) => {
-      if (frameIndex === lastFrameIndex && !resized) return;
-      const image = frames[frameIndex];
+      const resolvedIndex = findNearestFrame(frameIndex);
+      if (resolvedIndex < 0) return;
+      if (resolvedIndex === lastFrameIndex && !resized) return;
+      const image = frames[resolvedIndex];
       if (!image) return;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -286,18 +298,14 @@ export class SectionTwo extends HTMLElement {
 
       const iw = image.width || image.naturalWidth;
       const ih = image.height || image.naturalHeight;
-      // Preserve aspect ratio: "cover" on portrait screens, "contain" on wider landscape screens
-      // so furniture and the baked-in BUYUT INTERIORS mark are never cropped or stretched.
-      const isWiderThanFrame = w / h > iw / ih;
-      const scale = isWiderThanFrame ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih);
+      // Full-bleed cover scaling removes any black side/bottom borders
+      const scale = Math.max(w / iw, h / ih);
       const drawW = iw * scale;
       const drawH = ih * scale;
 
-      ctx.fillStyle = '#000000';
-      ctx.fillRect(0, 0, w, h);
       ctx.drawImage(image, (w - drawW) / 2, (h - drawH) / 2, drawW, drawH);
-      canvas.dataset.frame = String(idsForRender[frameIndex]);
-      lastFrameIndex = frameIndex;
+      canvas.dataset.frame = String(idsForRender[resolvedIndex]);
+      lastFrameIndex = resolvedIndex;
     };
 
     const updateClosingTransition = (p) => {
@@ -393,21 +401,30 @@ export class SectionTwo extends HTMLElement {
 
       shell.classList.toggle('static', isReduced());
       motionNote.hidden = !isReduced();
-      loadingEl.hidden = false;
+      loadingEl.hidden = true;
       retryBtn.hidden = true;
-      loadingText.textContent = 'Loading section · 0%';
 
       const isMobile = mobile.matches;
       const ids = getFrameIds(isMobile, isReduced());
 
       idsForRender = ids;
       frames = new Array(ids.length);
-      let cursor = 0;
-      let done = 0;
 
       try {
+        // Draw frame 1 immediately and stream the rest silently (no loading %)
+        const firstImage = await fetchFrame(ids[0], isMobile, signal);
+        if (disposed || run !== generation || signal.aborted) {
+          firstImage.close?.();
+          return;
+        }
+        frames[0] = firstImage;
+        ready = true;
+        resized = true;
+        schedule();
+
+        let cursor = 1;
         await Promise.all(
-          Array.from({ length: Math.min(6, ids.length) }, async () => {
+          Array.from({ length: Math.min(8, Math.max(1, ids.length - 1)) }, async () => {
             while (cursor < ids.length) {
               const i = cursor++;
               const image = await fetchFrame(ids[i], isMobile, signal);
@@ -416,22 +433,16 @@ export class SectionTwo extends HTMLElement {
                 return;
               }
               frames[i] = image;
-              done++;
-              loadingText.textContent = `Loading section · ${Math.round((done / ids.length) * 100)}%`;
+              schedule();
             }
           })
         );
-
-        if (disposed || run !== generation) return;
-        ready = true;
-        resized = true;
-        loadingEl.hidden = true;
-        schedule();
       } catch {
         if (run !== generation || disposed) return;
         controller.abort();
         closeFrames();
-        loadingText.textContent = 'Failed to load section frames.';
+        loadingEl.hidden = false;
+        loadingText.textContent = 'Connection error. Please retry.';
         retryBtn.hidden = false;
       }
     };
