@@ -1,0 +1,23 @@
+{
+  "name": "buyut-hero",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Buyut.com scroll-controlled circular iris reveal and architectural image-sequence hero.",
+  "keywords": [
+    "buyut",
+    "scroll-animation",
+    "canvas",
+    "web-components",
+    "webp",
+    "architecture"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "check": "node --check dist/ScrollHero.js && node --check server.mjs && node --check scripts/optimize-frames.mjs",
+    "optimize:frames": "node scripts/optimize-frames.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
