@@ -4,7 +4,7 @@
   "cleanUrls": true,
   "headers": [
     {
-      "source": "/(frames|frames-webp|frames-webp-mobile)/(.*)",
+      "source": "/(frames|frames-webp|frames-webp-mobile|frames-mobile-webp)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

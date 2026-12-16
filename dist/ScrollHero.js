@@ -2,13 +2,15 @@
  * Buyut.com — Coordinated scroll-controlled hero component.
  *
  * Edit `TIMELINE` below to adjust:
- * - SCROLL_HEIGHT_VH: total pinned scroll duration (default 600)
+ * - SCROLL_HEIGHT_VH: total pinned scroll duration on desktop >=768px (default 600)
+ * - MOBILE_SCROLL_HEIGHT_VH: total pinned scroll duration on mobile <768px (default 600)
  * - irisStart / irisEnd: circular iris reveal interval
  * - sequenceStart / sequenceEnd: image-sequence playback interval
  * - captions: the three editorial statements and their enter/hold/exit intervals
  */
 export const TIMELINE = {
   SCROLL_HEIGHT_VH: 600,
+  MOBILE_SCROLL_HEIGHT_VH: 600,
 
   // 0%–7%: Black intro | 7%–22%: Circular iris reveal
   irisStart: 0.07,
@@ -330,11 +332,30 @@ export class ScrollHero extends HTMLElement {
 
     const total = 240;
     const desktopBase = this.getAttribute('frames-path') || './frames-webp';
-    const mobileBase = this.getAttribute('mobile-frames-path') || './frames-webp-mobile';
+    const mobileBase = this.getAttribute('mobile-frames-path') || './frames-mobile-webp';
     const fallbackBase = this.getAttribute('fallback-path') || './frames';
 
-    const scrollVh = Math.max(150, Number(this.getAttribute('scroll-vh')) || TIMELINE.SCROLL_HEIGHT_VH);
-    track.style.height = `${scrollVh}vh`;
+    // Mobile (<768px) uses its own independent 121-frame portrait sequence (1, 3, 5, ..., 239, 240).
+    // Desktop (>=768px) uses all 240 landscape frames (1..240).
+    const getFrameIds = (isMobile, reduced) => {
+      if (reduced) return [total];
+      if (!isMobile) return Array.from({ length: total }, (_, i) => i + 1);
+      const ids = [];
+      for (let id = 1; id <= total; id += 2) ids.push(id);
+      if (ids[ids.length - 1] !== total) ids.push(total);
+      return ids;
+    };
+
+    const getTrackVh = (isMobile) => {
+      const attr = isMobile ? this.getAttribute('mobile-scroll-vh') : this.getAttribute('scroll-vh');
+      const fallback = isMobile ? TIMELINE.MOBILE_SCROLL_HEIGHT_VH : TIMELINE.SCROLL_HEIGHT_VH;
+      return Math.max(150, Number(attr) || fallback);
+    };
+
+    const applyTrackHeight = () => {
+      track.style.height = `${getTrackVh(mobile.matches)}vh`;
+    };
+    applyTrackHeight();
 
     const clamp01 = (v, fallback = 0.5) => {
       const n = Number(v);
@@ -510,7 +531,7 @@ export class ScrollHero extends HTMLElement {
       const padded = String(id).padStart(3, '0');
       const primary = `${isMobile ? mobileBase : desktopBase}/ezgif-frame-${padded}.webp`;
       let response = await fetch(primary, { signal });
-      if (!response.ok) {
+      if (!response.ok && !isMobile) {
         response = await fetch(`${fallbackBase}/ezgif-frame-${padded}.jpg`, { signal });
       }
       if (!response.ok) throw Error(`Frame ${id} failed to load`);
@@ -540,6 +561,7 @@ export class ScrollHero extends HTMLElement {
       lastFrameIndex = -1;
       lastProgress = -1;
       closeFrames();
+      applyTrackHeight();
 
       shell.classList.toggle('static', isReduced());
       motionNote.hidden = !isReduced();
@@ -549,9 +571,7 @@ export class ScrollHero extends HTMLElement {
       loadingText.textContent = 'Loading · 0%';
 
       const isMobile = mobile.matches;
-      const ids = isReduced()
-        ? [total]
-        : Array.from({ length: isMobile ? total / 2 : total }, (_, i) => (isMobile ? (i + 1) * 2 : i + 1));
+      const ids = getFrameIds(isMobile, isReduced());
 
       idsForRender = ids;
       frames = new Array(ids.length);

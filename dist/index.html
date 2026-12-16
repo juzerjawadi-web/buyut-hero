@@ -29,11 +29,15 @@
   </style>
 </head>
 <body>
-  <!-- Total scroll duration: SCROLL_HEIGHT_VH = 600 (edit here or in ScrollHero.js TIMELINE.SCROLL_HEIGHT_VH) -->
+  <!--
+    Desktop scroll duration: scroll-vh="600"
+    Mobile-only (<768px) scroll duration: mobile-scroll-vh="600"
+  -->
   <scroll-hero
     scroll-vh="600"
+    mobile-scroll-vh="600"
     frames-path="./frames-webp"
-    mobile-frames-path="./frames-webp-mobile"
+    mobile-frames-path="./frames-mobile-webp"
     fallback-path="./frames"
     align-x="0.5"
     align-y="0.5"
@@ -41,6 +45,6 @@
     mobile-align-y="0.5"
   ></scroll-hero>
   <noscript>Please enable JavaScript to experience Buyut.com.</noscript>
-  <script type="module" src="./ScrollHero.js?v=6"></script>
+  <script type="module" src="./ScrollHero.js?v=7"></script>
 </body>
 </html>
