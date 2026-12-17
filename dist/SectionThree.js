@@ -140,9 +140,7 @@ export class SectionThree extends HTMLElement {
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    background:
-      linear-gradient(90deg, rgba(24, 13, 7, 0.72) 0%, rgba(24, 13, 7, 0.42) 52%, rgba(24, 13, 7, 0.35) 100%),
-      linear-gradient(180deg, rgba(24, 13, 7, 0.32) 0%, rgba(24, 13, 7, 0.56) 100%);
+    background: linear-gradient(90deg, rgba(20, 10, 5, 0.24) 0%, rgba(20, 10, 5, 0.06) 50%, transparent 100%);
   }
 
   /* Two-column desktop layout */
@@ -172,13 +170,15 @@ export class SectionThree extends HTMLElement {
     line-height: 0.98;
     letter-spacing: -0.02em;
     color: #f4ead9;
+    text-shadow: 0 2px 18px rgba(18, 9, 4, 0.35);
   }
   .desc {
     margin: 22px 0 32px;
     font-size: clamp(16px, 1.35vw, 19px);
     line-height: 1.55;
-    color: rgba(244, 234, 217, 0.9);
+    color: rgba(244, 234, 217, 0.94);
     max-width: 440px;
+    text-shadow: 0 1px 12px rgba(18, 9, 4, 0.35);
   }
   .cta {
     display: inline-flex;
@@ -322,7 +322,11 @@ export class SectionThree extends HTMLElement {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center top;
       display: block;
+    }
+    .mobile-bg .bg-scrim {
+      background: linear-gradient(180deg, rgba(20, 10, 5, 0.14) 0%, transparent 45%, rgba(20, 10, 5, 0.18) 100%);
     }
     .mobile-intro {
       position: relative;
