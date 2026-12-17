@@ -13,12 +13,43 @@
     html, body {
       margin: 0;
       background: #000000;
+      color: #f4ead9;
     }
     body {
       overflow-x: clip;
     }
-    scroll-hero, section-two {
+    scroll-hero, section-two, section-three {
       display: block;
+    }
+    .enquiry {
+      background: #1a0f09;
+      color: #f4ead9;
+      padding: clamp(56px, 8vw, 104px) max(24px, env(safe-area-inset-left)) clamp(64px, 9vw, 112px) max(24px, env(safe-area-inset-right));
+      border-top: 1px solid rgba(244, 234, 217, 0.12);
+      font-family: Arial, sans-serif;
+    }
+    .enquiry-inner {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .enquiry-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(244, 234, 217, 0.68);
+    }
+    .enquiry h2 {
+      font-family: 'Bodoni Moda', 'Bodoni MT', 'Didot', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(32px, 4vw, 52px);
+      line-height: 1.08;
+      margin: 14px 0 16px;
+    }
+    .enquiry p {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.6;
+      color: rgba(244, 234, 217, 0.82);
     }
     noscript {
       color: #fff;
@@ -29,11 +60,6 @@
   </style>
 </head>
 <body>
-  <!--
-    Section 1:
-    Desktop scroll duration: scroll-vh="600"
-    Mobile-only (<768px) scroll duration: mobile-scroll-vh="600"
-  -->
   <scroll-hero
     scroll-vh="600"
     mobile-scroll-vh="600"
@@ -46,18 +72,25 @@
     mobile-align-y="0.5"
   ></scroll-hero>
 
-  <!--
-    Section 2:
-    Independent scroll duration: scroll-vh="600"
-  -->
   <section-two
     scroll-vh="600"
     frames-path="./frames-section2-webp"
     mobile-frames-path="./frames-section2-mobile-webp"
   ></section-two>
 
+  <section-three></section-three>
+
+  <section id="enquiry" class="enquiry" aria-label="Design consultation">
+    <div class="enquiry-inner">
+      <div class="enquiry-eyebrow">BUYUT INTERIORS</div>
+      <h2>Begin your space transformation.</h2>
+      <p>Consultation booking and designer discovery integration is ready to connect here.</p>
+    </div>
+  </section>
+
   <noscript>Please enable JavaScript to experience Buyut.com.</noscript>
-  <script type="module" src="./ScrollHero.js?v=8"></script>
-  <script type="module" src="./SectionTwo.js?v=2"></script>
+  <script type="module" src="./ScrollHero.js?v=9"></script>
+  <script type="module" src="./SectionTwo.js?v=3"></script>
+  <script type="module" src="./SectionThree.js?v=1"></script>
 </body>
 </html>

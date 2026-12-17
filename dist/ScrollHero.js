@@ -328,7 +328,7 @@ export class ScrollHero extends HTMLElement {
 
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const mobile = matchMedia('(max-width: 767px)');
-    let motionOverride = false;
+    let motionOverride = true;
     const isReduced = () => motion.matches && !motionOverride;
 
     const total = 240;
