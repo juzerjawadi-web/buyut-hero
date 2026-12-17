@@ -16,7 +16,7 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
-    "check": "node --check dist/ScrollHero.js && node --check server.mjs && node --check scripts/optimize-frames.mjs",
+    "check": "node --check dist/ScrollHero.js && node --check dist/SectionTwo.js && node --check dist/SectionThree.js && node --check server.mjs && node --check scripts/optimize-frames.mjs",
     "optimize:frames": "node scripts/optimize-frames.mjs"
   },
   "engines": { "node": ">=20" }

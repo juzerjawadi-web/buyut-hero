@@ -76,7 +76,8 @@ export class ScrollHero extends HTMLElement {
     position: sticky;
     top: 0;
     height: 100vh;
-    height: 100svh;
+    height: 100dvh;
+    min-height: 100svh;
     overflow: hidden;
     background: #000000;
   }
@@ -299,8 +300,8 @@ export class ScrollHero extends HTMLElement {
         <button type="button">Enable scroll animation</button>
       </div>
 
-      <div class="loading" role="status" aria-live="polite">
-        <small>Loading · 0%</small>
+      <div class="loading" role="status" aria-live="polite" hidden>
+        <small></small>
         <button type="button" hidden>Retry</button>
       </div>
     </div>
@@ -327,7 +328,7 @@ export class ScrollHero extends HTMLElement {
 
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     const mobile = matchMedia('(max-width: 767px)');
-    let motionOverride = false;
+    let motionOverride = true;
     const isReduced = () => motion.matches && !motionOverride;
 
     const total = 240;
@@ -394,9 +395,20 @@ export class ScrollHero extends HTMLElement {
       frames = [];
     };
 
+    const findNearestFrame = (targetIndex) => {
+      if (frames[targetIndex]) return targetIndex;
+      for (let offset = 1; offset < frames.length; offset++) {
+        if (targetIndex - offset >= 0 && frames[targetIndex - offset]) return targetIndex - offset;
+        if (targetIndex + offset < frames.length && frames[targetIndex + offset]) return targetIndex + offset;
+      }
+      return -1;
+    };
+
     const drawCanvasFrame = (frameIndex) => {
-      if (frameIndex === lastFrameIndex && !resized) return;
-      const image = frames[frameIndex];
+      const resolvedIndex = findNearestFrame(frameIndex);
+      if (resolvedIndex < 0) return;
+      if (resolvedIndex === lastFrameIndex && !resized) return;
+      const image = frames[resolvedIndex];
       if (!image) return;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -428,8 +440,8 @@ export class ScrollHero extends HTMLElement {
       const drawH = ih * scale;
 
       ctx.drawImage(image, (w - drawW) * ax, (h - drawH) * ay, drawW, drawH);
-      canvas.dataset.frame = String(idsForRender[frameIndex]);
-      lastFrameIndex = frameIndex;
+      canvas.dataset.frame = String(idsForRender[resolvedIndex]);
+      lastFrameIndex = resolvedIndex;
     };
 
     const updateOverlays = (p) => {
@@ -565,22 +577,32 @@ export class ScrollHero extends HTMLElement {
 
       shell.classList.toggle('static', isReduced());
       motionNote.hidden = !isReduced();
-      hintEl.hidden = true;
-      loadingEl.hidden = false;
+      hintEl.hidden = isReduced();
+      loadingEl.hidden = true;
       retryBtn.hidden = true;
-      loadingText.textContent = 'Loading · 0%';
 
       const isMobile = mobile.matches;
       const ids = getFrameIds(isMobile, isReduced());
 
       idsForRender = ids;
       frames = new Array(ids.length);
-      let cursor = 0;
-      let done = 0;
 
       try {
+        // Load first frame immediately and enable scroll right away (no loading % screen)
+        const firstImage = await fetchFrame(ids[0], isMobile, signal);
+        if (disposed || run !== generation || signal.aborted) {
+          firstImage.close?.();
+          return;
+        }
+        frames[0] = firstImage;
+        ready = true;
+        resized = true;
+        schedule();
+
+        // Stream remaining frames silently in the background
+        let cursor = 1;
         await Promise.all(
-          Array.from({ length: Math.min(6, ids.length) }, async () => {
+          Array.from({ length: Math.min(8, Math.max(1, ids.length - 1)) }, async () => {
             while (cursor < ids.length) {
               const i = cursor++;
               const image = await fetchFrame(ids[i], isMobile, signal);
@@ -589,23 +611,16 @@ export class ScrollHero extends HTMLElement {
                 return;
               }
               frames[i] = image;
-              done++;
-              loadingText.textContent = `Loading · ${Math.round((done / ids.length) * 100)}%`;
+              schedule();
             }
           })
         );
-
-        if (disposed || run !== generation) return;
-        ready = true;
-        resized = true;
-        loadingEl.hidden = true;
-        if (!isReduced()) hintEl.hidden = false;
-        schedule();
       } catch {
         if (run !== generation || disposed) return;
         controller.abort();
         closeFrames();
-        loadingText.textContent = 'Failed to load frames. Check your connection and retry.';
+        loadingEl.hidden = false;
+        loadingText.textContent = 'Connection error. Please retry.';
         retryBtn.hidden = false;
       }
     };

@@ -4,7 +4,7 @@
   "cleanUrls": true,
   "headers": [
     {
-      "source": "/(frames|frames-webp|frames-webp-mobile|frames-mobile-webp)/(.*)",
+      "source": "/(frames|frames-webp|frames-webp-mobile|frames-mobile-webp|frames-section2-webp|frames-section2-mobile-webp)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -13,7 +13,16 @@
       ]
     },
     {
-      "source": "/ScrollHero.js",
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(ScrollHero|SectionTwo|SectionThree)\\.js",
       "headers": [
         {
           "key": "Cache-Control",
