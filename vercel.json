@@ -4,7 +4,7 @@
   "cleanUrls": true,
   "headers": [
     {
-      "source": "/(frames|frames-webp|frames-webp-mobile|frames-mobile-webp|frames-section2-webp|frames-section2-mobile-webp)/(.*)",
+      "source": "/(frames|frames-webp|frames-webp-mobile|frames-mobile-webp|frames-section2-webp|frames-section2-desktop-webp|frames-section2-mobile-webp|frames-rooms)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/(ScrollHero|SectionTwo|SectionThree)\\.js",
+      "source": "/(ScrollHero|SectionTwo|SectionThree|RoomWalkthrough)\\.js",
       "headers": [
         {
           "key": "Cache-Control",

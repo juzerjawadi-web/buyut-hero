@@ -1,14 +1,17 @@
 /**
- * Buyut.com — Independent Section 2 scroll-controlled image-sequence component.
+ * Buyut.com — Section 2 scroll-controlled sequence component.
  *
- * Edit `SECTION2_TIMELINE` below to adjust:
- * - SCROLL_HEIGHT_VH: total pinned scroll duration for Section 2 (default 600)
- * - sequenceEnd: end of frame sequence playback (default 0.78)
- * - holdEnd: end of final-frame hold before closing transition (default 0.84)
- * - transitionStart / transitionEnd: BUYUT INTERIORS centering + black fade interval (0.84 -> 0.96)
+ * Desktop (>= 768px): Renders the 240-frame 1280x720 WebP sequence derived from
+ *   `gemini_generated_video_da2740dc.mp4` (chosen over direct <video>.currentTime
+ *   scrubbing because the source MP4 has a single I-frame at t=0 and 239 delta
+ *   frames, which causes reverse-scroll seeking lag).
+ * Mobile (< 768px): Preserves the existing 121-frame 540x960 portrait sequence.
+ *
+ * Edit `SECTION2_TIMELINE` below to adjust scroll distances and closing transition.
  */
 export const SECTION2_TIMELINE = {
-  SCROLL_HEIGHT_VH: 600,
+  DESKTOP_SCROLL_HEIGHT_VH: 320,
+  MOBILE_SCROLL_HEIGHT_VH: 600,
   sequenceEnd: 0.78,
   holdEnd: 0.84,
   transitionStart: 0.84,
@@ -34,7 +37,7 @@ export class SectionTwo extends HTMLElement {
   button:focus-visible { outline: 2px solid #e6dcc8; outline-offset: 4px; }
 
   .track {
-    height: ${SECTION2_TIMELINE.SCROLL_HEIGHT_VH}vh;
+    height: ${SECTION2_TIMELINE.DESKTOP_SCROLL_HEIGHT_VH}vh;
     background: #000000;
   }
   .stage {
@@ -108,7 +111,6 @@ export class SectionTwo extends HTMLElement {
     white-space: nowrap;
   }
 
-  /* Section-specific loading status */
   .loading {
     position: absolute;
     left: 50%;
@@ -147,7 +149,6 @@ export class SectionTwo extends HTMLElement {
     cursor: pointer;
   }
 
-  /* Reduced motion static state */
   .static .track { height: 100svh !important; }
   .motion-note {
     position: absolute;
@@ -207,7 +208,7 @@ export class SectionTwo extends HTMLElement {
         <button type="button">Enable scroll animation</button>
       </div>
       <div class="loading" role="status" aria-live="polite" hidden>
-        <small>Loading section · 0%</small>
+        <small></small>
         <button type="button" hidden>Retry</button>
       </div>
     </div>
@@ -234,20 +235,31 @@ export class SectionTwo extends HTMLElement {
     let motionOverride = true;
     const isReduced = () => motion.matches && !motionOverride;
 
-    const total = 241;
-    const desktopBase = this.getAttribute('frames-path') || './frames-section2-webp';
+    const desktopTotal = 240;
+    const mobileTotal = 241;
+    const desktopBase = this.getAttribute('frames-path') || './frames-section2-desktop-webp';
     const mobileBase = this.getAttribute('mobile-frames-path') || './frames-section2-mobile-webp';
 
-    const scrollVh = Math.max(150, Number(this.getAttribute('scroll-vh')) || SECTION2_TIMELINE.SCROLL_HEIGHT_VH);
-    track.style.height = `${scrollVh}vh`;
+    const getTrackVh = (isMobile) => {
+      const attr = isMobile ? this.getAttribute('mobile-scroll-vh') : this.getAttribute('scroll-vh');
+      const fallback = isMobile
+        ? SECTION2_TIMELINE.MOBILE_SCROLL_HEIGHT_VH
+        : SECTION2_TIMELINE.DESKTOP_SCROLL_HEIGHT_VH;
+      return Math.max(150, Number(attr) || fallback);
+    };
+
+    const applyTrackHeight = () => {
+      track.style.height = `${getTrackVh(mobile.matches)}vh`;
+    };
+    applyTrackHeight();
 
     const getFrameIds = (isMobile, reduced) => {
-      if (reduced) return [total];
-      if (!isMobile) return Array.from({ length: total }, (_, i) => i + 1);
-      // 121 frames: 1, 3, 5, ..., 241 (first and last always retained)
+      if (reduced) return [isMobile ? mobileTotal : desktopTotal];
+      if (!isMobile) return Array.from({ length: desktopTotal }, (_, i) => i + 1);
+      // Mobile preserves the existing 121-frame portrait sequence: 1, 3, 5, ..., 241
       const ids = [];
-      for (let id = 1; id <= total; id += 2) ids.push(id);
-      if (ids[ids.length - 1] !== total) ids.push(total);
+      for (let id = 1; id <= mobileTotal; id += 2) ids.push(id);
+      if (ids[ids.length - 1] !== mobileTotal) ids.push(mobileTotal);
       return ids;
     };
 
@@ -298,7 +310,6 @@ export class SectionTwo extends HTMLElement {
 
       const iw = image.width || image.naturalWidth;
       const ih = image.height || image.naturalHeight;
-      // Full-bleed cover scaling removes any black side/bottom borders
       const scale = Math.max(w / iw, h / ih);
       const drawW = iw * scale;
       const drawH = ih * scale;
@@ -328,7 +339,6 @@ export class SectionTwo extends HTMLElement {
       const blackOpacity = easeInOutCubic(raw);
       const moveEase = easeOutCubic(raw);
       const scale = 0.52 + moveEase * 0.48;
-      // Gently glide from upper-left quadrant toward exact viewport center
       const w = stage.clientWidth || window.innerWidth;
       const h = stage.clientHeight || window.innerHeight;
       const startX = -w * 0.18;
@@ -398,6 +408,7 @@ export class SectionTwo extends HTMLElement {
       lastFrameIndex = -1;
       lastProgress = -1;
       closeFrames();
+      applyTrackHeight();
 
       shell.classList.toggle('static', isReduced());
       motionNote.hidden = !isReduced();
@@ -411,7 +422,6 @@ export class SectionTwo extends HTMLElement {
       frames = new Array(ids.length);
 
       try {
-        // Draw frame 1 immediately and stream the rest silently (no loading %)
         const firstImage = await fetchFrame(ids[0], isMobile, signal);
         if (disposed || run !== generation || signal.aborted) {
           firstImage.close?.();
@@ -453,7 +463,6 @@ export class SectionTwo extends HTMLElement {
       schedule();
     };
 
-    // Defer loading Section 2 until it approaches the viewport so Section 1 loads first
     const approachObserver = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting) && !loadStarted && !disposed) {
@@ -476,6 +485,7 @@ export class SectionTwo extends HTMLElement {
     const onEnvChange = () => {
       if (loadStarted) load();
       else {
+        applyTrackHeight();
         shell.classList.toggle('static', isReduced());
         motionNote.hidden = !isReduced();
       }

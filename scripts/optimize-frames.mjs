@@ -15,7 +15,8 @@ const mobileSrc = path.resolve(projectRoot, '../1038660666_1797439156633657-jpg-
 const mobileOut = path.join(distDir, 'frames-mobile-webp');
 
 const section2Src = path.resolve(projectRoot, '../gemini_generated_video_f67ca622-jpg-frames 2nd section');
-const section2DesktopOut = path.join(distDir, 'frames-section2-webp');
+const section2DesktopVideo = path.resolve(projectRoot, '../gemini_generated_video_da2740dc.mp4');
+const section2DesktopOut = path.join(distDir, 'frames-section2-desktop-webp');
 const section2MobileOut = path.join(distDir, 'frames-section2-mobile-webp');
 
 async function dirSizeMB(dir) {
@@ -87,9 +88,26 @@ async function main() {
     const outMB = await dirSizeMB(mobileOut);
     console.log(`Mobile (${count} frames, 720x1280 WebP): ${origMB.toFixed(2)} MB (240 orig) -> ${outMB.toFixed(2)} MB (${((1 - outMB / origMB) * 100).toFixed(1)}% smaller)`);
   }
+  if (mode === 'section2-desktop' || mode === 'all') {
+    console.log('Extracting & optimizing Section 2 desktop video (gemini_generated_video_da2740dc.mp4 -> 240 frames 1280x720 WebP)...');
+    await mkdir(section2DesktopOut, { recursive: true });
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-loglevel', 'error',
+      '-i', section2DesktopVideo,
+      '-c:v', 'libwebp',
+      '-q:v', '82',
+      '-compression_level', '6',
+      path.join(section2DesktopOut, 'ezgif-frame-%03d.webp')
+    ]);
+    const origStat = await stat(section2DesktopVideo);
+    const outFiles = (await readdir(section2DesktopOut)).filter((f) => f.endsWith('.webp'));
+    const outMB = await dirSizeMB(section2DesktopOut);
+    console.log(`Section 2 Desktop Video: ${(origStat.size / (1024 * 1024)).toFixed(2)} MB MP4 -> ${outFiles.length} frames, ${outMB.toFixed(2)} MB WebP`);
+  }
+
   if (mode === 'section2' || mode === 'all') {
-    console.log('Optimizing Section 2 frames (desktop 241 frames 720x1280 WebP + mobile 121 frames 540x960 WebP)...');
-    const deskCount = await optimizeBatch(section2Src, section2DesktopOut, null);
+    console.log('Optimizing Section 2 mobile frames (121 frames 540x960 WebP)...');
     const mobCount = await optimizeBatch(
       section2Src,
       section2MobileOut,
@@ -97,11 +115,8 @@ async function main() {
       (idx, len) => idx === 0 || idx === len - 1 || idx % 2 === 0
     );
     const origMB = await dirSizeMB(section2Src);
-    const deskMB = await dirSizeMB(section2DesktopOut);
     const mobMB = await dirSizeMB(section2MobileOut);
-    console.log(`Section 2 Original (${deskCount} frames, 720x1280): ${origMB.toFixed(2)} MB`);
-    console.log(`Section 2 Desktop  (${deskCount} frames, 720x1280 WebP): ${deskMB.toFixed(2)} MB (${((1 - deskMB / origMB) * 100).toFixed(1)}% smaller)`);
-    console.log(`Section 2 Mobile   (${mobCount} frames, 540x960 WebP):  ${mobMB.toFixed(2)} MB (${((1 - mobMB / origMB) * 100).toFixed(1)}% smaller)`);
+    console.log(`Section 2 Mobile   (${mobCount} frames, 540x960 WebP):  ${origMB.toFixed(2)} MB -> ${mobMB.toFixed(2)} MB (${((1 - mobMB / origMB) * 100).toFixed(1)}% smaller)`);
   }
 }
 
