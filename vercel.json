@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/(ScrollHero|SectionTwo|SectionThree|RoomWalkthrough)\\.js",
+      "source": "/(ScrollHero|SectionTwo|SectionThree|RoomWalkthrough|MoonlitPetalsSection)\\.js",
       "headers": [
         {
           "key": "Cache-Control",
